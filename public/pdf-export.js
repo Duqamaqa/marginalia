@@ -144,7 +144,7 @@ export async function createVocabularyPdf(words, { fontBytes, hebrewFontBytes, t
     field('', record.translation, index + 1);
     field('', record.example, index + 1, 11, language==='he'?'rtl':undefined);
     field('Book', record.book, index + 1, 9);
-    if (record.source) field('Example source (CC BY-SA 4.0)', record.source, index + 1, 8);
+    if (record.source) field('Source (CC BY-SA 4.0)', record.source, index + 1, 8);
   });
   const pages = pdf.getPages();
   pages.forEach((current, index) => {

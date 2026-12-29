@@ -159,6 +159,7 @@ async function lookup() {
     $('lookup-status').textContent='Lookup unavailable. Check your connection and retry, or enter your own translation or example.';
   }else{
     $('lookup-status').textContent=result.translation&&result.example?'Meaning and example found. Review them, then save.':result.translation?'Meaning found. Add an example if you want one.':result.example?'Example found. A matching Russian meaning is unavailable; you can add your own.':'Word found, but no translation or example is available. Add your own to save it.';
+    if(result.baseWord && (result.translation || result.example))$('lookup-status').textContent='Possible match based on \u2067'+result.baseWord+'\u2069. Check the meaning in your sentence.';
     if(!result.example)$('example-status').textContent='No example available for this meaning. You can add a sentence from your book.';
   }
   updateDuplicate();

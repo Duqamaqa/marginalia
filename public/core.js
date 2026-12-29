@@ -11,7 +11,7 @@ export const normalizeWord = (value, language = 'en') => {
 };
 export const findDuplicate = (words, term, editingId = null, language = 'en') => words.find(w=>languageOf(w)===language && w.id!==editingId && normalizeWord(w.word,language)===normalizeWord(term,language));
 export function toTSV(words) {
-  return words.map(w => `${cleanCell(w.word)}\t${[cleanCell(w.translation), cleanCell(w.example),w.exampleSource?`Example: ${cleanCell(w.exampleSource)} (CC BY-SA 4.0)`:''].filter(Boolean).join(' — ')}`).join('\n');
+  return words.map(w => `${cleanCell(w.word)}\t${[cleanCell(w.translation), cleanCell(w.example),w.exampleSource?`${cleanCell(w.exampleSource)} (CC BY-SA 4.0)`:''].filter(Boolean).join(' — ')}`).join('\n');
 }
 export function createExportPayload(words) {
   return { ids: words.map(w=>w.id), count: words.length, text: toTSV(words) };
@@ -31,7 +31,7 @@ export function validateBackup(input) {
     if (!w.translation.trim() && !w.example.trim()) throw new Error('A word needs a meaning or example.');
     if (w.language != null && (typeof w.language !== 'string' || !Object.hasOwn(LANGUAGES,w.language))) throw new Error('Invalid word language.');
     if (w.exportedAt != null && !Number.isFinite(w.exportedAt)) throw new Error('Invalid export date.');
-    if (w.exampleSource != null && (typeof w.exampleSource !== 'string' || w.exampleSource.length>1000 || !w.exampleSource.startsWith('https://en.wiktionary.org/wiki/'))) throw new Error('Invalid example source.');
+    if (w.exampleSource != null && (typeof w.exampleSource !== 'string' || w.exampleSource.length>1000 || !/^https:\/\/(en|ru)\.wiktionary\.org\/wiki\//.test(w.exampleSource))) throw new Error('Invalid example source.');
     ids.add(w.id);
     return { id:w.id, word:w.word.trim(), translation:w.translation, example:w.example, book:w.book, createdAt:w.createdAt, ...(w.language ? {language:w.language} : {}), ...(w.exportedAt != null ? {exportedAt:w.exportedAt} : {}), ...(w.exampleSource ? {exampleSource:w.exampleSource} : {}) };
   });
