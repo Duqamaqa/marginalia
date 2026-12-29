@@ -1,3 +1,4 @@
+import {findHebrew} from './hebrew.js';
 function text(value) { return typeof value === 'string' ? value.trim() : ''; }
 export function parseWiktionary(data) {
   const flatten = senses => (Array.isArray(senses) ? senses : []).flatMap(s => [s, ...flatten(s.subsenses)]);
@@ -102,6 +103,15 @@ export async function lookupVocabulary(term, {signal,fetchImpl=fetch,language='e
   if (!['en','he'].includes(language)) throw new RangeError('Unsupported dictionary language.');
   const options = {signal,fetchImpl};
   const query = language === 'he' ? headword(term,language) : term;
+  const local = language === 'he' ? await findHebrew(query) : null;
+  if (language === 'he') {
+    signal?.throwIfAborted();
+    if (local) {
+      if (!local.translation) local.translation = await translateMeaning(local.definition, options);
+      signal?.throwIfAborted();
+      if (local.translation || local.example) return local;
+    }
+  }
   const fallbackController = new AbortController(), abortFallback = () => fallbackController.abort();
   if (signal?.aborted) abortFallback(); else signal?.addEventListener('abort',abortFallback,{once:true});
   // Start the fallback immediately, but don't delay a successful primary for a slow fallback.
@@ -122,6 +132,7 @@ export async function lookupVocabulary(term, {signal,fetchImpl=fetch,language='e
     const entry = primary.status==='found'&&primary.example ? primary
       : fallback?.status==='found'&&fallback.example ? fallback
       : primary.status==='found' ? primary : fallback?.status==='found' ? fallback : null;
+    if (local && !entry?.translation && !entry?.example) return local;
     if (!entry) return {status:(primary.status==='not-found'||fallback?.status==='not-found')?'not-found':'unavailable',translation:'',example:'',definition:''};
     const translation = entry.translation || await translateMeaning(entry.definition,options);
     if (signal?.aborted) throw new DOMException('Aborted','AbortError');
