@@ -6,7 +6,7 @@ import { cleanCell, findDuplicate, LANGUAGES, wordsForLanguage, validateBackup }
 
 const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
 const controller = app.slice(app.indexOf('function setMode('), app.indexOf("$('search').oninput="));
-const languageController = app.slice(app.indexOf('function switchLanguage('), app.indexOf("$('language-choice').onchange="));
+const languageController = app.slice(app.indexOf('function switchLanguage('), app.indexOf("for(const button of $('language-tabs')"));
 const starters = app.slice(app.indexOf('const hebrewStarter ='), app.indexOf('function toast('));
 const storageController = app.slice(app.indexOf("window.addEventListener('storage'"), app.indexOf('function connection()'));
 assert.ok(controller.includes('async function lookup()'));
@@ -252,4 +252,19 @@ test('editing draft for a deleted card cannot silently recreate the card after s
   assert.equal(ui.words.length, 0);
   assert.equal(ui.commits.length, 1);
   assert.match(ui.messages.at(-1), /changed in another tab/i);
+});
+
+test('duplicate offers editing without another request or a second empty form', async () => {
+  let calls = 0;
+  const ui = harness(async () => { calls++; return absent; });
+  ui.storage([{id:'saved',word:'Page',translation:'страница',example:'',book:'',createdAt:1}]);
+  ui.input('word','page');
+  await ui.lookup();
+  assert.equal(calls,0);
+  assert.equal(ui.element('entry-details').hidden,true);
+  assert.equal(ui.element('duplicate-notice').hidden,false);
+  ui.element('edit-existing').onclick();
+  assert.equal(ui.element('entry-details').hidden,false);
+  assert.equal(ui.element('translation').value,'страница');
+  assert.equal(ui.element('cancel-edit').hidden,false);
 });
