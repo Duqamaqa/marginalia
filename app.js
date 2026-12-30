@@ -32,20 +32,20 @@ try { const saved=localStorage.getItem(STORAGE); if(saved) words=validateBackup(
 function el(tag, cls, content) { const n=document.createElement(tag); if(cls)n.className=cls; if(content!=null)n.textContent=content; return n; }
 function updateLanguageControls(){
   const language=LANGUAGES[activeLanguage];
-  $('language-choice').value=activeLanguage;
-  $('word-label').textContent=`${language.name} word`;$('word').placeholder=language.placeholder;
+  $('word-label').textContent=`${language.name} word`;$('word').placeholder=activeLanguage==='he'?'הקלידו מילה בעברית':'Type an English word';
   $('example-label').textContent=`${language.name} example`;
   for(const id of ['word','example']){$(id).lang=activeLanguage;$(id).dir=language.dir;}
-  $('intro-copy').textContent=`Type ${activeLanguage==='en'?'an English':'a Hebrew'} word, save its Russian meaning, then export words to study.`;
-  $('collection-help').textContent=`Your ${language.name} list. Export to practice in Quizlet or Knowt.`;
-  const tabs=$('language-tabs');tabs.replaceChildren();
-  for(const [code,details] of Object.entries(LANGUAGES)){
-    const count=wordsForLanguage(words,code).length;if(!count)continue;
-    const button=el('button','language-tab');button.type='button';
-    button.setAttribute('aria-pressed',String(code===activeLanguage));button.setAttribute('aria-label',`${details.name}, ${count} ${count===1?'word':'words'}`);
-    button.append(el('span','',details.name),el('span','language-count',String(count)));button.onclick=()=>switchLanguage(code);tabs.append(button);
+  $('intro-copy').textContent='Get a Russian translation and an example as you type.';
+  $('try-word').textContent='Try “'+language.sample+'”';
+  $('collection-help').textContent='Export to Knowt or Quizlet to study.';
+  $('collection-help').hidden=!activeWords().length;
+  $('language-tabs').setAttribute('data-active',activeLanguage);
+  for (const button of $('language-tabs').querySelectorAll('button')) {
+    const code=button.dataset.language,count=wordsForLanguage(words,code).length;
+    button.setAttribute('aria-pressed',String(code===activeLanguage));
+    button.setAttribute('aria-label',LANGUAGES[code].name+', '+count+' saved '+(count===1?'word':'words'));
+    button.querySelector('span').textContent=count||'';
   }
-  tabs.hidden=!tabs.childElementCount;
 }
 function switchLanguage(next){
   if(!Object.hasOwn(LANGUAGES,next)||next===activeLanguage)return;
@@ -56,12 +56,12 @@ function switchLanguage(next){
   const draft=drafts.get(next);editingId=draft?.editingId||null;editingSnapshot=draft?.editingSnapshot||null;
   for(const id of ['word','translation','example','book'])$(id).value=draft?.[id]||'';
   $('definition').textContent=draft?.definition||'';setExampleSource(draft?.exampleSource);
-  $('lookup-status').textContent=draft?.status||'Lookups are automatic. You can edit the results.';
+  $('lookup-status').textContent=draft?.word?draft.status:'';
   $('example-status').textContent='';$('cancel-edit').hidden=!editingId;$('save').textContent=editingId?'Save changes':'Save word';
   $('search').value='';setMode(draft?.mode||'both');render();
   if($('word').value.trim()&&!$('translation').value.trim()&&!$('example').value.trim())lookupTimer=setTimeout(lookup,550);
 }
-$('language-choice').onchange=event=>switchLanguage(event.target.value);
+for(const button of $('language-tabs').querySelectorAll('button')) button.onclick=()=>switchLanguage(button.dataset.language);
 function render() {
   updateLanguageControls();updateDuplicate();
   const currentWords=activeWords();
@@ -77,7 +77,9 @@ function render() {
   list.sort($('sort').value==='alphabetical'?(a,b)=>a.word.localeCompare(b.word,activeLanguage):$('sort').value==='oldest'?(a,b)=>a.createdAt-b.createdAt:(a,b)=>b.createdAt-a.createdAt);
   $('word-list').replaceChildren();
   if(!list.length) {
-    const empty=el('div','empty-state'); empty.append(el('h3','',currentWords.length?'No matching words':'No saved words yet'),el('p','',currentWords.length?'Try another word or book title.':'Enter a word, then tap Save word.')); $('word-list').append(empty); return;
+    const empty=el('div','empty-state');
+    if(!currentWords.length)empty.innerHTML='<svg viewBox="0 0 88 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M9 19v34q16-3 35 4 19-7 35-4V19"/><path fill="var(--surface-raised)" d="M14 13q16-2 30 6 14-8 30-6v35q-16-2-30 6-14-8-30-6z"/><path d="M44 19v35M21 23l15 3m-15 4 15 3m-15 4 9 2" opacity=".6"/><path fill="currentColor" d="M56 14v21l5-5 5 3V13z"/></svg>';
+    empty.append(el('h3','',currentWords.length?'No matching words':'No saved words yet'),el('p','',currentWords.length?'Try another word or book title.':'Save a word to start your '+languageName()+' list.')); $('word-list').append(empty); return;
   }
   list.forEach(w=>{
     const card=el('article','word-card'); const top=el('div','word-card-top'); const heading=el('h3','',w.word);heading.lang=languageOf(w);heading.dir=LANGUAGES[languageOf(w)].dir;top.append(heading);
@@ -102,7 +104,7 @@ function editWord(w) {
   clearTimeout(lookupTimer);lookupController?.abort();revision++;editingId=w.id;editingSnapshot=JSON.stringify({...w,exportedAt:undefined});
   $('word').value=w.word;$('translation').value=w.translation;$('example').value=w.example;$('book').value=w.book;$('definition').textContent='';
   setExampleSource(w.exampleSource);$('example-status').textContent='';updateDuplicate();
-  setMode(w.translation&&w.example?'both':w.translation?'translation':'example');$('cancel-edit').hidden=false;$('save').innerHTML='Save changes';$('lookup-status').textContent='Editing a saved word. Changes will update this entry.';$('word').focus();$('capture').scrollIntoView({behavior:'smooth'});
+  setMode(w.translation&&w.example?'both':w.translation?'translation':'example');$('cancel-edit').hidden=false;$('save').innerHTML='Save changes';$('lookup-status').textContent='Editing a saved word. Changes will update this entry.';$('word').focus();$('capture').scrollIntoView({behavior:'auto'});
 }
 function setExampleSource(url) {exampleSource=url||null;$('example-source').hidden=!exampleSource;if(exampleSource)$('example-source').href=exampleSource;}
 function updateOptionsSummary(){
@@ -113,11 +115,16 @@ function updateOptionsSummary(){
 $('book').addEventListener('input',updateOptionsSummary);
 function updateDuplicate() {
   const hasWord=Boolean($('word').value.trim());
-  $('entry-details').hidden=!hasWord;
+  $('capture-title').textContent=editingId?'Edit word':'Add a word';
+  $('clear-word').hidden=!hasWord||Boolean(editingId);
+  $('intro-copy').hidden=Boolean(editingId);
   $('starter-hint').hidden=hasWord||activeWords().length>0;
   updateOptionsSummary();
   const existing=findDuplicate(words,$('word').value,editingId,activeLanguage);
   $('duplicate-notice').hidden=!existing;
+  $('entry-details').hidden=Boolean(existing&&!editingId)||(!hasWord&&!editingId);
+  $('lookup').hidden=!hasWord||Boolean(existing);
+  $('lookup-status').hidden=Boolean(existing);
   $('duplicate-message').textContent=existing?`“${existing.word}” is already in your collection.`:'';
   const hasMeaning=(mode!=='example'&&Boolean($('translation').value.trim()))||(mode!=='translation'&&Boolean($('example').value.trim()));
   $('save').disabled=!hasWord||Boolean(existing)||!hasMeaning;
@@ -132,9 +139,9 @@ function meaningEdited(){
 }
 $('translation').addEventListener('input',meaningEdited);
 $('example').addEventListener('input',()=>{if(!$('example').value.trim())setExampleSource(null);meaningEdited();});
-$('cancel-edit').onclick=()=>{clearTimeout(lookupTimer);lookupController?.abort();revision++;editingId=null;$('cancel-edit').hidden=true;$('word').value='';clearMeaning();updateDuplicate();$('save').innerHTML='Save word';$('lookup-status').textContent='Lookups are automatic. You can edit the results.';$('word').focus();};
+$('cancel-edit').onclick=()=>{clearTimeout(lookupTimer);lookupController?.abort();revision++;editingId=null;$('cancel-edit').hidden=true;$('word').value='';clearMeaning();updateDuplicate();$('save').innerHTML='Save word';$('lookup-status').textContent='';$('word').focus();};
 async function lookup() {
-  const term=$('word').value.trim();if(!term)return;
+  const term=$('word').value.trim();if(!term||updateDuplicate())return;
   clearTimeout(lookupTimer);lookupController?.abort();lookupController=new AbortController();
   const current=++revision,signal=lookupController.signal,language=activeLanguage;
   const cacheKey=`${language}:${term.toLowerCase()}`;
@@ -158,15 +165,20 @@ async function lookup() {
   }else if(result.status==='unavailable'){
     $('lookup-status').textContent='Lookup unavailable. Check your connection and retry, or enter your own translation or example.';
   }else{
-    $('lookup-status').textContent=result.translation&&result.example?'Meaning and example found. Review them, then save.':result.translation?'Meaning found. Add an example if you want one.':result.example?'Example found. A matching Russian meaning is unavailable; you can add your own.':'Word found, but no translation or example is available. Add your own to save it.';
+    $('lookup-status').textContent=result.translation&&result.example?'Review and edit before saving.':result.translation?'Meaning found. Add an example if you want one.':result.example?'Example found. A matching Russian meaning is unavailable; you can add your own.':'Word found, but no translation or example is available. Add your own to save it.';
     if(result.baseWord && (result.translation || result.example))$('lookup-status').textContent='Possible match based on \u2067'+result.baseWord+'\u2069. Check the meaning in your sentence.';
     if(!result.example)$('example-status').textContent='No example available for this meaning. You can add a sentence from your book.';
   }
   updateDuplicate();
 }
-$('word').addEventListener('input',()=>{ clearTimeout(lookupTimer);lookupController?.abort();revision++; clearMeaning();updateDuplicate();$('lookup-status').textContent=$('word').value.trim()?'Looking up…':'Lookups are automatic. You can edit the results.';if($('word').value.trim())lookupTimer=setTimeout(lookup,550); });
+$('word').addEventListener('input',()=>{ clearTimeout(lookupTimer);lookupController?.abort();revision++; clearMeaning();updateDuplicate();$('lookup-status').textContent=$('word').value.trim()?'Looking up…':'';if($('word').value.trim()&&$('duplicate-notice').hidden)lookupTimer=setTimeout(lookup,550); });
 $('lookup').onclick=lookup;
-$('try-word').onclick=()=>{editingId=null;$('cancel-edit').hidden=true;$('save').innerHTML='Save word';$('word').value=LANGUAGES[activeLanguage].sample;clearMeaning();updateDuplicate();setMode('both');lookup();$('capture').scrollIntoView({behavior:'smooth'});$('word').focus();};
+$('clear-word').onclick=()=>{
+  $('word').value='';
+  $('word').dispatchEvent(new Event('input'));
+  $('word').focus();
+};
+$('try-word').onclick=()=>{editingId=null;$('cancel-edit').hidden=true;$('save').innerHTML='Save word';$('word').value=LANGUAGES[activeLanguage].sample;clearMeaning();updateDuplicate();setMode('both');lookup();$('capture').scrollIntoView({behavior:'auto'});$('word').focus();};
 $('word-form').onsubmit=e=>{
   e.preventDefault();const word=cleanCell($('word').value),translation=mode==='example'?'':$('translation').value.trim(),example=mode==='translation'?'':$('example').value.trim();
   if(!word){$('word').focus();return toast(`Enter a ${languageName()} word first.`);}
@@ -176,7 +188,7 @@ $('word-form').onsubmit=e=>{
   if(editingId&&(!old||JSON.stringify({...old,exportedAt:undefined})!==editingSnapshot))return toast('This word changed in another tab. Cancel editing and reopen the saved word before saving changes.');
   const item={id:old?.id||crypto.randomUUID(),word,translation,example,language:activeLanguage,book:$('book').value.trim(),createdAt:old?.createdAt||Date.now(),...(exampleSource?{exampleSource}: {})};
   if(!commit(old?words.map(w=>w.id===old.id?item:w):[...words,item]))return;
-  toast(old?'Your word has been updated.':`“${word}” saved.`);clearTimeout(lookupTimer);lookupController?.abort();revision++;editingId=null;$('cancel-edit').hidden=true;$('word').value='';clearMeaning();updateDuplicate();$('save').innerHTML='Save word';$('lookup-status').textContent='Saved. Enter the next word.';$('word').focus();
+  clearTimeout(lookupTimer);lookupController?.abort();revision++;editingId=null;$('cancel-edit').hidden=true;$('word').value='';clearMeaning();updateDuplicate();$('save').innerHTML='Save word';$('lookup-status').textContent=old?'Changes saved.':`“${word}” saved. Enter the next word.`;$('word').focus();
 };
 $('search').oninput=render;$('sort').onchange=render;
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());

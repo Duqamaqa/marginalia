@@ -17,7 +17,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Marginalia home">marginalia</a>
+    <a class="brand" href="./" aria-label="Marginalia home"><svg aria-hidden="true" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="currentColor"/><path fill="none" stroke="var(--on-accent)" stroke-width="1.7" stroke-linejoin="round" d="M7 9q5 0 9 3 4-3 9-3v14q-5 0-9 2-4-2-9-2zM16 12v13"/></svg>Marginalia</a>
     <div class="header-actions">
       <label class="theme-picker">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.6 13.2A8.7 8.7 0 0 1 10.8 3.4 8.8 8.8 0 1 0 20.6 13.2Z"/></svg>
@@ -29,26 +29,25 @@
   </header>
   <main>
     <div class="language-bar">
-      <div id="language-tabs" class="language-tabs" role="group" aria-label="Saved languages" hidden></div>
-      <label class="language-picker">Reading language
-        <select id="language-choice"><option value="en">English</option><option value="he">Hebrew · עברית</option></select>
-      </label>
+      <div id="language-tabs" class="language-tabs" role="group" aria-label="Reading language">
+        <button type="button" class="language-tab" data-language="en">English <span class="language-count"></span></button>
+        <button type="button" class="language-tab" data-language="he">Hebrew <span class="language-count"></span></button>
+      </div>
     </div>
-    <section class="intro" aria-labelledby="intro-title">
-      <h1 id="intro-title">Save new words as you read.</h1>
-      <p id="intro-copy">Type an English word, save its Russian meaning, then export words to study.</p>
-    </section>
     <div class="workspace">
       <section class="capture-panel" id="capture" aria-labelledby="capture-title">
-        <h2 id="capture-title">Add a word</h2>
+        <h1 id="capture-title">Add a word</h1>
+        <p id="intro-copy"></p>
         <form id="word-form">
-          <label id="word-label" for="word">English word</label>
+          <label class="sr-only" id="word-label" for="word">English word</label>
           <div class="word-input-wrap">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
             <input id="word" name="word" placeholder="e.g. discovery" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" enterkeyhint="done" aria-describedby="lookup-status">
-            <button type="button" id="lookup" class="lookup-button">Look up</button>
+            <button type="button" id="clear-word" aria-label="Clear word" hidden>×</button>
+            <button type="button" id="lookup" hidden class="lookup-button">Look up</button>
           </div>
-          <p id="lookup-status" class="field-hint" role="status">Lookups are automatic. You can edit the results.</p>
-          <p id="starter-hint" class="starter-hint">Or <button id="try-word" type="button" class="inline-button">try an example</button>.</p>
+          <p id="lookup-status" class="field-hint" role="status"></p>
+          <p id="starter-hint" class="starter-hint"><button id="try-word" type="button" class="inline-button">Try an example</button></p>
           <div id="duplicate-notice" class="duplicate-notice" role="status" hidden>
             <span id="duplicate-message"></span>
             <button id="edit-existing" type="button" class="inline-button">Edit saved word</button>
@@ -61,7 +60,7 @@
               </div>
               <div class="field-block" id="example-block">
                 <label id="example-label" for="example">English example</label>
-                <textarea id="example" placeholder="Example appears here. You can also add a sentence from your book." rows="3" maxlength="2000"></textarea>
+                <textarea id="example" placeholder="Example appears here. You can also add a sentence from your book." rows="2" maxlength="2000"></textarea>
                 <p id="definition" class="definition"></p>
                 <p id="example-status" class="field-hint" role="status"></p>
                 <a id="example-source" class="example-source" target="_blank" rel="noopener" hidden>Wiktionary · CC BY-SA 4.0</a>
@@ -88,7 +87,7 @@
       <section class="collection-panel" id="collection" aria-labelledby="collection-title">
         <div class="collection-heading">
           <h2 id="collection-title">Saved words <span id="word-count" class="count-badge">0</span></h2>
-          <button id="export-open" class="secondary" disabled>Export words</button>
+          <button id="export-open" class="secondary" disabled>Export</button>
         </div>
         <p id="collection-help" class="collection-help">Export to practice in Quizlet or Knowt.</p>
         <div class="search-row" id="collection-tools" hidden>
@@ -143,7 +142,7 @@
   <dialog id="help-dialog" aria-labelledby="help-title">
     <div class="dialog-heading"><h2 id="help-title">How to use Marginalia</h2><button class="close" data-close aria-label="Close help">×</button></div>
     <ol class="help-steps">
-      <li><b>Choose English or Hebrew, then enter a word.</b><p>Each language has its own list. Languages with saved words appear at the top for quick switching. A Russian meaning and an example in your reading language appear when available. You can edit either field.</p></li>
+      <li><b>Choose English or Hebrew, then enter a word.</b><p>Each language has its own list. Tap a language at the top to switch. The number shows how many words you’ve saved. A Russian meaning and an example in your reading language appear when available. You can edit either field.</p></li>
       <li><b>Tap Save word.</b><p>The word joins your list and the input clears for the next one. If a word isn’t found, enter your own translation or example to enable Save. Already saved words are flagged automatically.</p></li>
       <li><b>Tap Export words.</b><p>Choose how many words and your study app. Download a PDF for Knowt’s file uploader, or copy text for Quizlet’s website. The export screen shows each step.</p></li>
     </ol>
